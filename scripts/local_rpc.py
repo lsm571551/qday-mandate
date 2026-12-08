@@ -84,14 +84,89 @@ def rpc():
     return Response(json.dumps(out), mimetype="application/json")
 
 
+def _hexify(o):
+    """JSON-RPC wants quantities and data as hex strings; eth-tester returns Python types."""
+    if isinstance(o, bool):
+        return o
+    if isinstance(o, int):
+        return hex(o)
+    if isinstance(o, (bytes, bytearray)):
+        return "0x" + bytes(o).hex()
+    if isinstance(o, dict):
+        return {k: _hexify(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_hexify(v) for v in o]
+    if hasattr(o, "hex") and not isinstance(o, str):
+        try:
+            return o.hex()
+        except Exception:  # noqa: BLE001
+            return str(o)
+    return o
+
+
+def _default(o):
+    if isinstance(o, (bytes, bytearray)):
+        return "0x" + bytes(o).hex()
+    if hasattr(o, "hex"):
+        try:
+            return o.hex()
+        except Exception:  # noqa: BLE001
+            pass
+    return str(o)
+
+
+ZERO32 = "0x" + "00" * 32
+
+
+def _fix_block(block):
+    """eth-tester leaves some fields null; ethers requires real values."""
+    if not isinstance(block, dict):
+        return block
+    for k in ("parentHash", "sha3Uncles", "transactionsRoot", "stateRoot", "receiptsRoot"):
+        if block.get(k) in (None, "0x"):
+            block[k] = ZERO32
+    block.setdefault("logsBloom", "0x" + "00" * 256)
+    block.setdefault("miner", "0x" + "00" * 20)
+    block.setdefault("difficulty", "0x0")
+    block.setdefault("totalDifficulty", "0x0")
+    block.setdefault("extraData", "0x")
+    block.setdefault("size", "0x0")
+    block.setdefault("uncles", [])
+    block.setdefault("nonce", "0x0000000000000000")
+    return block
+
+
 def handle(req):
     rid = req.get("id")
+    with open("/workspace/work/qday/build/rpc_methods.log", "a") as fh:
+        fh.write(req["method"] + "\n")
     try:
-        result = W3.manager.request_blocking(req["method"], req.get("params") or [])
-        return {"jsonrpc": "2.0", "id": rid, "result": result}
+        if req["method"] == "eth_getLogs":
+            params = dict(req["params"][0])
+            result = W3.eth.get_logs(params)
+        else:
+            result = W3.manager.request_blocking(req["method"], req.get("params") or [])
+        if req["method"] in ("eth_getBlockByNumber", "eth_getBlockByHash"):
+            if isinstance(result, list):
+                result = [_fix_block(b) for b in result]
+            else:
+                result = _fix_block(result)
+        return {"jsonrpc": "2.0", "id": rid, "result": _hexify(result)}
     except Exception as e:  # noqa: BLE001
+        arg = e.args[0] if e.args else None
+        data = None
+        if isinstance(arg, (bytes, bytearray)):
+            data = "0x" + bytes(arg).hex()
         msg = str(e)
-        return {"jsonrpc": "2.0", "id": rid, "error": {"code": -32000, "message": msg[:300]}}
+        if data is None and "b'" in msg:
+            import ast
+            frag = msg[msg.index("b'"):]
+            try:
+                data = "0x" + ast.literal_eval(frag).hex()
+            except Exception:  # noqa: BLE001
+                pass
+        return {"jsonrpc": "2.0", "id": rid,
+                "error": {"code": 3, "message": "execution reverted" if data else msg[:300], "data": data}}
 
 
 @app.get("/")
