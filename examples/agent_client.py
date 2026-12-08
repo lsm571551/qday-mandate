@@ -53,12 +53,12 @@ def main():
         relayer["key"],
         gas=1_500_000,
     )
-    print("agent: paid on Aevum", tx.transactionHash.hex(), f"(block {tx.blockNumber})")
+    print("agent: paid on Aevum 0x" + tx.transactionHash.hex().removeprefix("0x"), f"(block {tx.blockNumber})")
     print("agent: the agent wallet sent 0 transactions; the relayer paid the gas")
 
     r = requests.get(
         URL,
-        headers={"X-PAYMENT-QUOTE": "0x" + qhash.hex(), "X-PAYMENT-TX": tx.transactionHash.hex()},
+        headers={"X-PAYMENT-QUOTE": "0x" + qhash.hex(), "X-PAYMENT-TX": "0x" + tx.transactionHash.hex().removeprefix("0x")},
         timeout=20,
     )
     print("agent: retry ->", r.status_code)
