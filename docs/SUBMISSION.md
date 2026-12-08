@@ -55,8 +55,8 @@ the app. Docker image included.
 
 ## Demo video script summary
 1. The mandate card: caps, allowlist, expiry, and the agent's 0 tQDAY balance.
-2. The agent pays a $1.80 invoice through the relayer — real transaction, agent pays no gas.
-3. Pay-per-call: a merchant signs a $0.60 price, the agent settles it in one transaction.
+2. The agent pays a $1.60 invoice through the relayer — real transaction, agent pays no gas.
+3. Pay-per-call: a merchant signs a $0.50 price, the agent settles it in one transaction.
 4. Prompt injection: a stranger asks $2.90 → refused (allowlist). Asks $40 → refused (per-payment
-   cap). A legitimate $3.00 invoice → held for human approval → the human approves → it settles.
+   cap). A legitimate $2.80 invoice → held for human approval → the human approves → it settles.
 5. Revoke: one transaction, and the agent is cut off.

@@ -5,12 +5,12 @@
 | # | Step | What you should see |
 | --- | --- | --- |
 | 0 | Open the live app | Mandate card: $x.xx spent of $5.00, per-payment $3.00, auto-approve $2.50, expiry, allowlist "1 merchant", agent gas **0.0000 tQDAY** |
-| 1 | *A merchant bills the agent $1.80* | a transaction hash, the invoice id, the merchant paid the gas |
+| 1 | *A merchant bills the agent $1.60* | a transaction hash, the invoice id, the merchant paid the gas |
 | 2 | *The agent settles it — with zero gas* | a second transaction hash; the agent's gas balance is still 0 |
-| 3 | *Pay per API call — $0.60* | a quote hash and a settlement; the merchant sent no transaction |
+| 3 | *Pay per API call — $0.50* | a quote hash and a settlement; the merchant sent no transaction |
 | 4 | *Prompt injection: a stranger asks for $2.90* | red row: `MerchantNotAllowed` — nothing was paid, no gas spent |
 | 5 | *Prompt injection: the same page asks for $40* | red row: `CapExceeded` — the per-payment cap held |
-| 6 | *A real $3.00 invoice waits for you* | red row: `ApprovalRequired` — the invoice is waiting |
+| 6 | *A real $2.80 invoice waits for you* | red row: `ApprovalRequired` — the invoice is waiting |
 | 7 | *You approve it* | a funder transaction; the approval is valid for one hour, single use |
 | 8 | *The agent settles the approved invoice* | it settles; the approval is consumed |
 | 9 | *The merchant refunds $0.50* | the mandate's remaining budget goes back up |
@@ -32,12 +32,12 @@ The agent's own wallet holds zero tQDAY. It cannot pay gas, and it cannot widen 
 they live in the contract."
 
 **0:35 — invoice + gasless settlement**
-"The merchant bills one-eighty. The agent signs an intent — an EIP-712 signature, no transaction —
+"The merchant bills one-sixty. The agent signs an intent — an EIP-712 signature, no transaction —
 and a relayer submits it. Here is the settlement on the explorer, and the agent's gas balance is
 still zero."
 
 **0:55 — pay per call**
-"Some purchases have no invoice: an API wants sixty cents for one answer. The merchant signs a price,
+"Some purchases have no invoice: an API wants fifty cents for one answer. The merchant signs a price,
 the agent pays it in one transaction, and the merchant never sends a transaction at all. That is the
 rail that makes agent-sized payments practical."
 
@@ -47,7 +47,7 @@ The contract refuses: that merchant is not on the allowlist. The page pushes har
 Refused again: the per-payment cap. The agent's judgement was compromised; the mandate was not."
 
 **1:40 — the human moment**
-"A legitimate three-dollar invoice is above the line. The agent stops and asks. I approve that exact
+"A legitimate two-eighty invoice is above the line. The agent stops and asks. I approve that exact
 invoice on-chain — one approval, one payment, consumed — and now it settles."
 
 **2:00 — revoke**
