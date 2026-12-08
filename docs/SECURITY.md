@@ -45,6 +45,21 @@ Inside its mandate only:
   announced for the payment network; when their docs publish, the mandate becomes a session-key
   module and the relayer becomes optional.
 
+## Known limits a reviewer should see
+
+- **First writer claims an agent key.** `setPolicy` lets any caller become the funder of an agent
+  address that has no policy yet. That is deliberate (the funder is whoever pays), but it means a
+  griefer who learns an agent address first can occupy it. In practice the agent key is generated
+  by the app and rotated on reset; a production build would require the agent key to co-sign its
+  first mandate.
+- **Anyone may pay any invoice.** Paying an invoice is a gift, not a claim: an attacker who pays
+  someone else's bill marks it paid and the merchant receives the money. The funder loses nothing,
+  but the intended payer's transaction then reverts with `InvoicePaid`.
+- **Approvals survive a failed payment.** An approval is consumed only when the payment settles, so
+  a funder approval stays valid until its `validUntil` if the payment never lands.
+- **Refunds need a merchant allowance.** A merchant that wants to refund must have approved
+  `MandatePay` to pull its tokens back.
+
 ## The public demo keys
 
 `web/config.js` contains four throwaway private keys so a visitor can run the whole flow without
