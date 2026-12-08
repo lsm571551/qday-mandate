@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1200px; height: 630px; overflow: hidden;
+    background: #0a0c10; color: #e8edf4;
+    font-family: "Liberation Sans", "DejaVu Sans", "Noto Sans", Arial, sans-serif;
+    position: relative;
+  }
+  .glow {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(700px 380px at 8% -10%, rgba(245,181,68,0.22), transparent 62%),
+      radial-gradient(600px 360px at 92% 8%, rgba(110,168,254,0.14), transparent 60%);
+  }
+  .wrap { position: relative; padding: 64px 72px; height: 100%; display: flex; flex-direction: column; }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .mark {
+    width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center;
+    background: linear-gradient(160deg, #ffd479, #f5b544); color: #16120a;
+    font-weight: 800; font-size: 28px;
+  }
+  .brandName { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  .brandSub { font-size: 17px; color: #61707f; margin-left: 6px; }
+  h1 { font-size: 76px; line-height: 1.03; letter-spacing: -0.035em; margin-top: 54px; font-weight: 700; }
+  h1 em { font-style: normal; color: #f5b544; }
+  p { margin-top: 24px; font-size: 26px; color: #8b9aad; max-width: 900px; line-height: 1.4; }
+  .foot {
+    margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between;
+    font-size: 20px; color: #61707f;
+  }
+  .chips { display: flex; gap: 10px; }
+  .chip {
+    border: 1px solid #2c3a4b; color: #8b9aad; border-radius: 99px;
+    padding: 7px 16px; font-size: 16px;
+  }
+  .mono { font-family: "Liberation Mono", "DejaVu Sans Mono", monospace; font-size: 17px; color: #61707f; }
+</style>
+</head>
+<body>
+  <div class="glow"></div>
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark">M</span>
+      <span class="brandName">Mandate</span>
+      <span class="brandSub">for AI agents</span>
+    </div>
+    <h1>Your agent can spend.<br /><em>Only where you said.</em></h1>
+    <p>On-chain spending mandates on QDay Aevum: caps, allowlist, expiry and a human above the line.</p>
+    <div class="foot">
+      <div class="chips">
+        <span class="chip">tUSD8 payments</span>
+        <span class="chip">gasless agent</span>
+        <span class="chip">Aevum testnet</span>
+      </div>
+      <span class="mono">github.com/lsm571551/qday-mandate</span>
+    </div>
+  </div>
+</body>
+</html>
