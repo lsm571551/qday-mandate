@@ -97,7 +97,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 .pill.on { color: var(--ok); border-color: rgba(74,222,128,0.35); background: rgba(74,222,128,0.08); }
 .pill.off { color: var(--bad); border-color: rgba(255,107,107,0.35); background: rgba(255,107,107,0.08); }
 .money { font-family: var(--mono); font-size: 40px; font-weight: 600; letter-spacing: -0.03em; margin: 10px 0 10px; }
-.money .of { font-size: 14px; color: var(--dim); margin-left: 8px; font-weight: 400; }
+.money .of { font-size: 14px; color: var(--dim); margin-left: 2px; font-weight: 400; letter-spacing: 0; }
 .money small { font-size: 11px; color: var(--dim); }
 .bar { height: 6px; border-radius: 99px; background: #0a0e13; border: 1px solid var(--line); overflow: hidden; }
 .bar i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 500ms ease; }
@@ -149,7 +149,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 /* ---------- trace ---------- */
 .trace { max-height: 340px; overflow: auto; display: grid; gap: 9px; font-size: 12.5px; }
-.trace .line { display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: start; }
+.trace .line { display: grid; grid-template-columns: 62px 1fr; gap: 8px; align-items: start; }
 .trace .t { color: var(--dim); font-family: var(--mono); font-size: 10.5px; padding-top: 2px; }
 .trace .msg { color: var(--muted); }
 .trace .msg b { color: var(--text); font-weight: 600; }

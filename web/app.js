@@ -64,7 +64,7 @@
     const box = $('#trace');
     const empty = box.querySelector('.empty');
     if (empty) empty.remove();
-    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    const t = new Date().toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
     const el = document.createElement('div');
     el.className = 'line';
     el.innerHTML = `<span class="t">${t}</span><span class="msg ${cls || ''}">${text}</span>`;
@@ -84,9 +84,9 @@
       pill.className = 'pill ' + (on ? 'on' : 'off');
       const cap = Number(ethers.formatUnits(p.totalCap, 6));
       const spent = Number(ethers.formatUnits(p.spentTotal, 6));
-      $('#spentTotal').textContent = spent.toFixed(2);
+      $('#spentTotal').textContent = '$' + spent.toFixed(2);
       $('#spentTotal').parentElement.querySelector('.of').innerHTML =
-        `/ ${cap.toFixed(2)} <small>tUSD8</small>`;
+        `&nbsp;/ ${cap.toFixed(2)} <small>tUSD8</small>`;
       $('#barTotal').style.width = Math.min(100, cap ? (spent / cap) * 100 : 0) + '%';
       $('#capPerTx').textContent = usd(p.perTxCap);
       $('#capToday').textContent =
@@ -392,6 +392,7 @@
 
   async function init() {
     $('#netLabel').textContent = 'QDay Aevum · ' + (cfg.chainId || 44005);
+    renderSteps();
     if (!cfg.mandate) {
       $('#policyState').textContent = 'not deployed';
       $('#runAll').disabled = true;
@@ -409,7 +410,6 @@
     relayer = new ethers.Wallet(cfg.demoKeys.relayer, provider);
     merchant = new ethers.Wallet(cfg.demoKeys.merchant, provider);
     deployBlock = cfg.deployBlock || 0;
-    renderSteps();
     try {
       await provider.getBlockNumber();
       $('#netDot').classList.add('on');
