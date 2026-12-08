@@ -12,7 +12,7 @@ rest of your money.
 Native AI Assistants (fits Invoice Payments and Decentralized Payments equally)
 
 ## Links
-- Live demo: {{DEMO_URL}}
+- Live demo: https://lsm571551.github.io/qday-mandate/
 - GitHub: https://github.com/lsm571551/qday-mandate
 - Demo video: {{VIDEO_URL}}
 - Contract (Aevum 44005): `{{MANDATE_ADDRESS}}`

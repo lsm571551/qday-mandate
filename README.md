@@ -88,8 +88,8 @@ approval service.
 
 | | |
 | --- | --- |
-| App (static, no wallet install needed) | **{{DEMO_URL}}** |
-| Contract `MandatePay` | `{{MANDATE_ADDRESS}}` |
+| App (static, no wallet install needed) | **https://lsm571551.github.io/qday-mandate/** |
+| Contract `MandatePay` | deployed on Aevum testnet — address in `docs/EVIDENCE.md` and `build/deployment.json` |
 | Token tUSD8 (6 decimals) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
 | Chain / RPC / explorer | `44005` · `https://rpc-test.qday.info` · `https://explorer-test.qday.info` |
 
