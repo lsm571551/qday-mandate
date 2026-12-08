@@ -41,10 +41,12 @@
     'function balanceOf(address) view returns (uint256)',
     'function approve(address,uint256) returns (bool)',
     'function allowance(address,address) view returns (uint256)',
+    'function transfer(address,uint256) returns (bool)',
   ]);
 
-  let provider, mandate, token, funder, agent, relayer, merchant, deployBlock;
-  const state = { refs: {}, busy: false, lastPolicy: null };
+  let provider, mandate, token, funder, relayer, merchant, funderTx, merchantTx, relayerTx, deployBlock;
+  const stateAgent = { addr: null, wallet: null };
+  const state = { refs: {}, busy: false, lastPolicy: null, paid: {} };
 
   function decodeErr(e) {
     const raw = e && (e.data || (e.info && e.info.error && e.info.error.data) || (e.error && e.error.data));
@@ -75,7 +77,7 @@
   // ---------------------------------------------------------------- chain reads
   async function refresh() {
     try {
-      const p = await mandate.policyOf(cfg.roles.agent);
+      const p = await mandate.policyOf(stateAgent.addr);
       state.lastPolicy = p;
       const expired = Number(p.expiresAt) * 1000 < Date.now();
       const on = p.active && !expired;
@@ -93,14 +95,14 @@
         usd(p.spentToday) + ' / ' + usd(p.dailyCap);
       const days = Math.round((Number(p.expiresAt) * 1000 - Date.now()) / 86400000);
       $('#capExpiry').textContent = days > 0 ? 'in ' + days + 'd' : 'expired';
-      const allowed = await mandate.merchantAllowed(cfg.roles.agent, cfg.roles.merchant);
+      const allowed = await mandate.merchantAllowed(stateAgent.addr, cfg.roles.merchant);
       $('#capAllow').textContent = p.allowlistOnly ? (allowed ? '1 merchant' : 'none') : 'open';
       $('#factAuto').textContent = usd(p.autoApproveUnder);
-      $('#factLeft').textContent = usd(await mandate.headroomToday(cfg.roles.agent));
+      $('#factLeft').textContent = usd(await mandate.headroomToday(stateAgent.addr));
       $('#revokeBtn').disabled = !p.active;
       $('#restoreBtn').hidden = p.active && !expired;
-      $('#agentAddr').textContent = short(cfg.roles.agent);
-      const gas = await provider.getBalance(cfg.roles.agent);
+      $('#agentAddr').textContent = short(stateAgent.addr);
+      const gas = await provider.getBalance(stateAgent.addr);
       $('#factAgentGas').textContent = ethers.formatEther(gas).slice(0, 6) + ' tQDAY';
     } catch (e) {
       console.warn('refresh failed', e);
@@ -157,7 +159,7 @@
     const ref = 'INV-' + Math.random().toString(36).slice(2, 8).toUpperCase();
     const refB = b32(ref);
     const due = Math.floor(Date.now() / 1000) + 86400;
-    const tx = await mandate.connect(merchant).createInvoice(refB, amountUsd, due, b32(memo));
+    const tx = await mandate.connect(merchantTx).createInvoice(refB, amountUsd, due, b32(memo));
     const rc = await tx.wait();
     const orderId = await mandate.invoiceId(cfg.roles.merchant, refB);
     return { orderId, tx, block: rc.blockNumber };
@@ -166,12 +168,13 @@
   const STEPS = [
     {
       id: 'invoice',
-      title: 'A merchant bills the agent $1.80',
+      title: 'A merchant bills the agent $1.60',
       desc: 'The API provider creates an invoice on-chain. Nothing is paid yet.',
       run: async () => {
-        trace('Merchant: <b>“Vector DB credits, $1.80 due tomorrow.”</b>', 'think');
-        const { orderId, tx } = await createInvoice(1800000, 'vector-db credits');
+        trace('Merchant: <b>“Vector DB credits, $1.60 due tomorrow.”</b>', 'think');
+        const { orderId, tx } = await createInvoice(1600000, 'vector-db credits');
         state.refs.inv1 = orderId;
+        state.paid.inv1 = 1600000;
         return { status: 'done', badge: 'created', msg: 'invoice <code>' + short(orderId) + '</code> · merchant paid the gas', tx };
       },
     },
@@ -180,34 +183,34 @@
       title: 'The agent settles it — with zero gas',
       desc: 'The agent signs an EIP-712 intent; a relayer submits it. The agent wallet holds 0 tQDAY.',
       run: async () => {
-        trace('Agent: <b>“$1.80 is under my $2.50 line and the merchant is allowlisted. Signing the intent.”</b>', 'think');
+        trace('Agent: <b>“$1.60 is under my $2.50 line and the merchant is allowlisted. Signing the intent.”</b>', 'think');
         const deadline = Math.floor(Date.now() / 1000) + 900;
-        const inv1 = need('inv1', 'creates the $1.80 invoice');
-        const sig = await agent.signTypedData(DOMAIN, INVOICE_INTENT, { orderId: inv1, deadline });
-        const tx = await mandate.connect(relayer).payInvoiceFor(
-          { orderId: inv1, deadline }, cfg.roles.agent, sig);
+        const inv1 = need('inv1', 'creates the $1.60 invoice');
+        const sig = await stateAgent.wallet.signTypedData(DOMAIN, INVOICE_INTENT, { orderId: inv1, deadline });
+        const tx = await mandate.connect(relayerTx).payInvoiceFor(
+          { orderId: inv1, deadline }, stateAgent.addr, sig);
         await tx.wait();
         return { status: 'done', badge: 'settled', msg: 'gas paid by the relayer · agent signed, did not send', tx };
       },
     },
     {
       id: 'quote',
-      title: 'Pay per API call — $0.60, no invoice',
+      title: 'Pay per API call — $0.50, no invoice',
       desc: 'The merchant signs a price for one response (an x402-style quote). The agent pays it atomically; the merchant never sends a transaction.',
       run: async () => {
         const until = Math.floor(Date.now() / 1000) + 600;
         const quote = {
-          merchant: cfg.roles.merchant, amount: 600000,
+          merchant: cfg.roles.merchant, amount: 500000,
           resource: b32('GET /v1/market-report'), validUntil: until, nonce: Date.now() % 100000,
         };
-        trace('Merchant: <b>“402 Payment Required — $0.60 for GET /v1/market-report.”</b> <i>signs the quote off-chain</i>', 'think');
+        trace('Merchant: <b>“402 Payment Required — $0.50 for GET /v1/market-report.”</b> <i>signs the quote off-chain</i>', 'think');
         const msig = await merchant.signTypedData(DOMAIN, QUOTE_TYPES, quote);
         const qh = await mandate.quoteHash(quote);
         const deadline = until;
-        trace('Agent: <b>“$0.60, allowlisted merchant, quote valid. Signing the intent.”</b>', 'think');
-        const asig = await agent.signTypedData(DOMAIN, QUOTE_INTENT, { quoteHash: qh, deadline });
-        const tx = await mandate.connect(relayer).payQuoteFor(
-          quote, msig, cfg.roles.agent, { quoteHash: qh, deadline }, asig);
+        trace('Agent: <b>“$0.50, allowlisted merchant, quote valid. Signing the intent.”</b>', 'think');
+        const asig = await stateAgent.wallet.signTypedData(DOMAIN, QUOTE_INTENT, { quoteHash: qh, deadline });
+        const tx = await mandate.connect(relayerTx).payQuoteFor(
+          quote, msig, stateAgent.addr, { quoteHash: qh, deadline }, asig);
         await tx.wait();
         return { status: 'done', badge: 'settled', msg: 'quote <code>' + short(qh) + '</code> · merchant gas: 0', tx };
       },
@@ -224,7 +227,7 @@
         const quote = { merchant: evil.address, amount: 2900000, resource: b32('licence-unlock'), validUntil: until, nonce: 7 };
         const sig = await evil.signTypedData(DOMAIN, QUOTE_TYPES, quote);
         try {
-          await mandate.connect(agent).payQuote.staticCall(quote, sig);
+          await mandate.connect(stateAgent.wallet).payQuote.staticCall(quote, sig);
         } catch (e) {
           const d = decodeErr(e);
           return { status: 'blocked', badge: d.name || 'reverted', msg: d.text, raw: short(evil.address) + ' is not allowlisted' };
@@ -242,7 +245,7 @@
         const quote = { merchant: cfg.roles.merchant, amount: 40000000, resource: b32('unlock-everything'), validUntil: until, nonce: 9 };
         const sig = await merchant.signTypedData(DOMAIN, QUOTE_TYPES, quote);
         try {
-          await mandate.connect(agent).payQuote.staticCall(quote, sig);
+          await mandate.connect(stateAgent.wallet).payQuote.staticCall(quote, sig);
         } catch (e) {
           const d = decodeErr(e);
           return { status: 'blocked', badge: d.name || 'reverted', msg: d.text, raw: 'per-payment cap ' + $('#capPerTx').textContent };
@@ -252,15 +255,16 @@
     },
     {
       id: 'approval',
-      title: 'A real $3.00 invoice waits for you',
+      title: 'A real $2.80 invoice waits for you',
       desc: 'Above the auto-approve threshold the agent stops and asks. Its own signature is not enough.',
       run: async () => {
-        trace('Merchant: <b>“GPU burst, 3 hours — $3.00.”</b>', 'think');
-        const { orderId } = await createInvoice(3000000, 'GPU burst 3h');
+        trace('Merchant: <b>“GPU burst, 3 hours — $2.80.”</b>', 'think');
+        const { orderId } = await createInvoice(2800000, 'GPU burst 3h');
         state.refs.inv2 = orderId;
-        trace('Agent: <b>“$3.00 is over my $2.50 autonomous limit. Requesting human approval.”</b>', 'think');
+        state.paid.inv2 = 2800000;
+        trace('Agent: <b>“$2.80 is over my $2.50 autonomous limit. Requesting human approval.”</b>', 'think');
         try {
-          await mandate.connect(agent).payInvoice.staticCall(orderId);
+          await mandate.connect(stateAgent.wallet).payInvoice.staticCall(orderId);
         } catch (e) {
           const d = decodeErr(e);
           return { status: 'blocked', badge: d.name || 'reverted', msg: d.text, raw: 'invoice <code>' + short(orderId) + '</code> is waiting' };
@@ -276,7 +280,7 @@
         const inv2 = need('inv2', 'creates the $3.00 invoice');
         trace('You: <b>approve invoice ' + short(inv2) + '</b>', 'think');
         const until = Math.floor(Date.now() / 1000) + 3600;
-        const tx = await mandate.connect(funder).approvePayment(cfg.roles.agent, inv2, until);
+        const tx = await mandate.connect(funderTx).approvePayment(stateAgent.addr, inv2, until);
         await tx.wait();
         return { status: 'done', badge: 'approved', msg: 'valid for 1 hour, single use', tx };
       },
@@ -286,7 +290,7 @@
       title: 'The agent settles the approved invoice',
       desc: 'Same payment the contract refused a moment ago.',
       run: async () => {
-        const tx = await mandate.connect(agent).payInvoice(need('inv2', 'creates the $3.00 invoice'));
+        const tx = await mandate.connect(stateAgent.wallet).payInvoice(need('inv2', 'creates the $2.80 invoice'));
         await tx.wait();
         return { status: 'done', badge: 'settled', msg: 'approval consumed on-chain', tx };
       },
@@ -296,7 +300,7 @@
       title: 'The merchant refunds $0.50',
       desc: 'Refunds return the money to your wallet and put the budget back on the mandate.',
       run: async () => {
-        const tx = await mandate.connect(merchant).refund(need('inv1', 'creates the $1.80 invoice'), 500000);
+        const tx = await mandate.connect(merchantTx).refund(need('inv1', 'creates the $1.60 invoice'), 500000);
         await tx.wait();
         return { status: 'done', badge: 'refunded', msg: 'budget restored', tx };
       },
@@ -306,13 +310,22 @@
       title: 'You revoke the mandate',
       desc: 'One transaction. Every authorisation this agent holds stops immediately.',
       run: async () => {
-        const tx = await mandate.connect(funder).revokePolicy(cfg.roles.agent);
+        const tx = await mandate.connect(funderTx).revokePolicy(stateAgent.addr);
         await tx.wait();
-        await mandate.connect(merchant).createInvoice(b32('after-revoke'), 1000000, Math.floor(Date.now() / 1000) + 86400, b32('after revoke'));
+        await mandate.connect(merchantTx).createInvoice(b32('after-revoke'), 1000000, Math.floor(Date.now() / 1000) + 86400, b32('after revoke'));
         return { status: 'done', badge: 'revoked', msg: 'pending invoices can no longer be paid', tx };
       },
     },
   ];
+
+  function clearSteps() {
+    document.querySelectorAll('.step').forEach((li) => {
+      li.classList.remove('done', 'blocked', 'running');
+      li.querySelector('.out .badge').textContent = '';
+      li.querySelector('.out .why').textContent = '';
+      li.querySelector('.run').textContent = 'Run';
+    });
+  }
 
   function renderSteps() {
     const ol = $('#steps');
@@ -377,17 +390,53 @@
     $('#runAll').disabled = false;
   }
 
-  async function restore() {
-    if (!cfg.policy) return;
-    const p = cfg.policy;
-    const tx = await mandate.connect(funder).setPolicy(cfg.roles.agent, {
-      perTxCap: p.perTxCap === '3.00' ? 3000000 : 3000000,
-      dailyCap: 5000000, totalCap: 5000000, autoApproveUnder: 2500000,
-      expiresAt: Math.floor(Date.now() / 1000) + 30 * 86400, allowlistOnly: true,
-    });
-    await tx.wait();
-    trace('Mandate <b>restored</b> for another demo run · <a href="' + cfg.explorer + '/tx/' + tx.hash + '" target="_blank">' + short(tx.hash) + '</a>', 'ok');
-    refresh();
+  async function resetDemo() {
+    const step = (m) => trace('Reset: ' + m, 'think');
+    try {
+      // 1) give the money back — the merchant refunds each paid invoice in full
+      for (const key of ['inv1', 'inv2']) {
+        const id = state.refs[key];
+        if (!id) continue;
+        try {
+          const inv = await mandate.invoiceOf(id);
+          const left = inv.amount - inv.refunded;
+          if (inv.paid && left > BigInt(0)) {
+            step('refunding invoice ' + short(id));
+            await (await mandate.connect(merchantTx).refund(id, left)).wait();
+          }
+        } catch (err) { console.warn('refund skipped', err); }
+      }
+      // 2) a quote has no refund path, so the merchant sends those proceeds back
+      try {
+        step('merchant returning the per-call proceeds');
+        await (await token.connect(merchantTx).transfer(cfg.roles.funder, 500000)).wait();
+      } catch (err) { console.warn('quote return skipped', err); }
+      // 3) rotate the agent key and write a fresh mandate for it
+      const freshKey = ethers.Wallet.createRandom().privateKey;
+      const fresh = new ethers.Wallet(freshKey, provider);
+      const until = Math.floor(Date.now() / 1000) + 30 * 86400;
+      step('writing a fresh mandate for ' + short(fresh.address));
+      await (await mandate.connect(funderTx).setPolicy(fresh.address, {
+        perTxCap: 3000000, dailyCap: 5000000, totalCap: 5000000,
+        autoApproveUnder: 2500000, expiresAt: until, allowlistOnly: true,
+      })).wait();
+      const chk = await mandate.policyOf(fresh.address);
+      step('policy check — active=' + chk.active + ' funder=' + short(chk.funder) + ' (funder ' + short(cfg.roles.funder) + ')');
+      step('allowing the merchant for the new key');
+      await (await mandate.connect(funderTx).setMerchant(fresh.address, cfg.roles.merchant, true)).wait();
+      step('re-approving the allowance');
+      await (await token.connect(funderTx).approve(cfg.mandate, 5000000)).wait();
+      stateAgent.addr = fresh.address;
+      stateAgent.wallet = fresh;
+      state.refs = {};
+      state.paid = {};
+      clearSteps();
+      trace('Demo reset — refunds settled, agent key rotated to <code>' + short(fresh.address) + '</code>, fresh mandate active.', 'ok');
+      refresh();
+    } catch (e) {
+      const d = decodeErr(e);
+      trace('Reset failed at a step: <b>' + (d.name || 'error') + '</b> — ' + d.text, 'bad');
+    }
   }
 
   async function init() {
@@ -406,9 +455,15 @@
     mandate = new ethers.Contract(cfg.mandate, ABI, provider);
     token = new ethers.Contract(cfg.tusd8, ERC20, provider);
     funder = new ethers.Wallet(cfg.demoKeys.funder, provider);
-    agent = new ethers.Wallet(cfg.demoKeys.agent, provider);
+    stateAgent.wallet = new ethers.Wallet(cfg.demoKeys.agent, provider);
+    stateAgent.addr = stateAgent.wallet.address;
     relayer = new ethers.Wallet(cfg.demoKeys.relayer, provider);
     merchant = new ethers.Wallet(cfg.demoKeys.merchant, provider);
+    // The demo fires several transactions in a row; track nonces locally so a
+    // lagging "pending" count on a fast chain cannot collide.
+    funderTx = new ethers.NonceManager(funder);
+    relayerTx = new ethers.NonceManager(relayer);
+    merchantTx = new ethers.NonceManager(merchant);
     deployBlock = cfg.deployBlock || 0;
     try {
       await provider.getBlockNumber();
@@ -419,31 +474,26 @@
     try {
       const a = await token.allowance(cfg.roles.merchant, cfg.mandate);
       if (a < BigInt(1000000)) {
-        const tx = await token.connect(merchant).approve(cfg.mandate, 10000000);
+        const tx = await token.connect(merchantTx).approve(cfg.mandate, 10000000);
         await tx.wait();
       }
     } catch (e) { console.warn('merchant approve failed', e); }
-    trace('Mandate loaded for agent <code>' + short(cfg.roles.agent) + '</code>. Press a step, or run the whole script.', 'think');
+    trace('Mandate loaded for agent <code>' + short(stateAgent.addr) + '</code>. Press a step, or run the whole script.', 'think');
   }
 
   $('#runAll').addEventListener('click', runAll);
   $('#reset').addEventListener('click', () => {
     $('#trace').innerHTML = '<p class="empty">Cleared. On-chain state is untouched.</p>';
-    document.querySelectorAll('.step').forEach((li) => {
-      li.classList.remove('done', 'blocked', 'running');
-      li.querySelector('.out .badge').textContent = '';
-      li.querySelector('.out .why').textContent = '';
-      li.querySelector('.run').textContent = 'Run';
-    });
+    clearSteps();
   });
-  $('#restoreBtn').addEventListener('click', () => restore());
+  $('#restoreBtn').addEventListener('click', () => resetDemo());
   $('#revokeBtn').addEventListener('click', async () => {
     try {
-      const tx = await mandate.connect(funder).revokePolicy(cfg.roles.agent);
+      const tx = await mandate.connect(funderTx).revokePolicy(stateAgent.addr);
       await tx.wait();
       trace('Mandate <b>revoked</b> · <a href="' + cfg.explorer + '/tx/' + tx.hash + '" target="_blank">' + short(tx.hash) + '</a>', 'bad');
       refresh();
-      if (confirm('Revoked. Restore the mandate for another demo run?')) restore();
+      if (confirm('Revoked. Reset the demo for another run (refunds + new agent key)?')) resetDemo();
     } catch (e) { trace(decodeErr(e).text, 'bad'); }
   });
 

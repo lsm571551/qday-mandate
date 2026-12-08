@@ -81,7 +81,7 @@ def rpc():
         out = [handle(p) for p in payload]
     else:
         out = handle(payload)
-    return Response(json.dumps(out), mimetype="application/json")
+    return Response(json.dumps(out, default=_default), mimetype="application/json")
 
 
 def _hexify(o):
@@ -92,7 +92,7 @@ def _hexify(o):
         return hex(o)
     if isinstance(o, (bytes, bytearray)):
         return "0x" + bytes(o).hex()
-    if isinstance(o, dict):
+    if hasattr(o, "items") and not isinstance(o, (str, bytes, bytearray)):
         return {k: _hexify(v) for k, v in o.items()}
     if isinstance(o, (list, tuple)):
         return [_hexify(v) for v in o]
@@ -143,6 +143,8 @@ def handle(req):
     try:
         if req["method"] == "eth_getLogs":
             params = dict(req["params"][0])
+            if isinstance(params.get("address"), str):
+                params["address"] = W3.to_checksum_address(params["address"])
             result = W3.eth.get_logs(params)
         else:
             result = W3.manager.request_blocking(req["method"], req.get("params") or [])
@@ -153,6 +155,9 @@ def handle(req):
                 result = _fix_block(result)
         return {"jsonrpc": "2.0", "id": rid, "result": _hexify(result)}
     except Exception as e:  # noqa: BLE001
+        import traceback
+        with open("/workspace/work/qday/build/rpc_errors.log", "a") as fh:
+            fh.write(req["method"] + " " + repr(req.get("params"))[:300] + "\n" + traceback.format_exc() + "\n")
         arg = e.args[0] if e.args else None
         data = None
         if isinstance(arg, (bytes, bytearray)):

@@ -45,6 +45,19 @@ def main():
             out = pg.inner_text(f"#step-{s} .out")
             print(f"{i:02d} {s:8s} -> {out.strip()[:150]}")
         pg.screenshot(path=str(OUT / "99-final.png"), full_page=True)
+        if "--reset" in sys.argv:
+            pg.eval_on_selector("#restoreBtn", "el => { el.hidden = false; el.disabled = false; }")
+            pg.click("#restoreBtn")
+            pg.wait_for_timeout(25000)
+            pg.screenshot(path=str(OUT / "98-after-reset.png"), full_page=True)
+            for s2 in ("invoice", "pay", "quote"):
+                pg.locator(f"#step-{s2} .run").click()
+                for _ in range(60):
+                    pg.wait_for_timeout(500)
+                    if "running" not in pg.get_attribute(f"#step-{s2}", "class"):
+                        break
+                print(f"after-reset {s2}: " + pg.inner_text(f"#step-{s2} .out").strip()[:120])
+            pg.screenshot(path=str(OUT / "97-second-run.png"), full_page=True)
         trace = pg.inner_text("#trace")
         (OUT / "trace.txt").write_text(trace)
         print("\n--- agent trace ---")
