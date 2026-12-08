@@ -24,9 +24,12 @@ def main():
         if a == "--click" and i + 1 < len(args):
             clicks.append(args[i + 1])
 
+    mobile = "--mobile" in sys.argv
+    vp = {"width": 390, "height": 844} if mobile else {"width": 1440, "height": 900}
     with sync_playwright() as p:
         browser = p.chromium.launch()
-        page = browser.new_page(viewport={"width": 1440, "height": 900}, device_scale_factor=2)
+        page = browser.new_page(viewport=vp, device_scale_factor=2 if not mobile else 3,
+                                is_mobile=mobile, has_touch=mobile)
         errors, logs = [], []
         page.on("pageerror", lambda e: errors.append(str(e)))
         page.on("console", lambda m: logs.append(f"{m.type}: {m.text}") if m.type in ("error", "warning") else None)

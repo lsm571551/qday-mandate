@@ -32,7 +32,7 @@ def wrap(text: str, width: int = 96) -> str:
             cur = (cur + " " + w).strip()
     if cur:
         lines.append(cur)
-    return "\n".join(lines[:3])
+    return "\n".join(lines[:2])
 
 
 def segment(idx: int, slide: dict, workdir: Path) -> Path:
@@ -42,21 +42,25 @@ def segment(idx: int, slide: dict, workdir: Path) -> Path:
     dur = slide.get("dur", 7)
     out = workdir / f"seg_{idx:02d}.mp4"
 
-    # fit the screenshot into 16:9 on a near-black canvas
     fit = (f"scale={W}:{H}:force_original_aspect_ratio=decrease,"
            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:color=0x0a0c10,"
-           f"zoompan=z='min(zoom+0.00035,1.05)':d={dur * 30}:s={W}x{H}:fps=30")
-    filters = [fit]
+           f"zoompan=z='min(zoom+0.0003,1.04)':d={dur * 30}:s={W}x{H}:fps=30")
+    filters = [
+        fit,
+        f"drawbox=x=0:y=0:w={W}:h=132:color=0x080a0e@0.99:t=fill",
+        f"drawbox=x=0:y={H - 232}:w={W}:h=232:color=0x05070a@0.97:t=fill",
+        f"drawbox=x=80:y={H - 232}:w=132:h=5:color=0xf5b544@1:t=fill",
+    ]
     if slide.get("title"):
         filters.append(
             f"drawtext=fontfile={FONT_B}:text='{esc(slide['title'])}':"
-            f"fontcolor=0xf5b544:fontsize=46:x=90:y=64:shadowcolor=black@0.7:shadowx=2:shadowy=2"
+            f"fontcolor=0xf5b544:fontsize=42:x=104:y=58"
         )
     if slide.get("caption"):
-        cap = wrap(slide["caption"])
+        cap = wrap(slide["caption"], 84)
         filters.append(
-            f"drawtext=fontfile={FONT}:text='{esc(cap)}':fontcolor=white:fontsize=34:"
-            f"line_spacing=12:x=90:y=h-260:box=1:boxcolor=0x05070a@0.82:boxborderw=22"
+            f"drawtext=fontfile={FONT}:text='{esc(cap)}':fontcolor=0xe8edf4:fontsize=34:"
+            f"line_spacing=14:x=104:y={H - 190}"
         )
     vf = ",".join(filters)
     cmd = [
