@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Mandate — spend limits your agent can't break</title>
+<meta name="description" content="A payment rail for autonomous AI agents on QDay Aevum: on-chain spend mandates, gasless settlement, human approval above a threshold." />
+<link rel="stylesheet" href="styles.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23f5b544'/%3E%3Cpath d='M9 22V10h4l3 6 3-6h4v12h-3v-7l-3 6h-2l-3-6v7z' fill='%23120f08'/%3E%3C/svg%3E" />
+</head>
+<body>
+<div class="glow"></div>
+
+<header class="topbar">
+  <a class="brand" href="./">
+    <span class="mark">M</span>
+    <span class="brandText">Mandate<span class="brandSub">for AI agents</span></span>
+  </a>
+  <div class="net">
+    <span class="dot" id="netDot"></span>
+    <span id="netLabel">QDay Aevum · 44005</span>
+    <a id="contractLink" class="mono" target="_blank" rel="noopener">contract ↗</a>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="heroCopy">
+      <h1>Your agent can spend.<br /><em>Only where you said.</em></h1>
+      <p>
+        A human sets one on-chain mandate: a per-payment cap, a daily cap, an expiry, an allowlist.
+        The agent pays invoices and per-call API prices inside it — with no gas and no keys to your
+        main wallet. Anything above your approval line waits for you. Revoking is one transaction.
+      </p>
+      <div class="heroActions">
+        <button id="runAll" class="primary">Run the 90-second demo</button>
+        <button id="reset" class="ghost" title="Reset the timeline (on-chain state is untouched)">Clear timeline</button>
+      </div>
+      <div class="heroFacts">
+        <div><span class="k">Agent gas</span><span class="v mono" id="factAgentGas">—</span></div>
+        <div><span class="k">Autonomous under</span><span class="v mono" id="factAuto">—</span></div>
+        <div><span class="k">Mandate left</span><span class="v mono" id="factLeft">—</span></div>
+      </div>
+    </div>
+    <div class="heroCard">
+      <div class="heroCardHead">
+        <span class="label">Live mandate</span>
+        <span class="pill" id="policyState">loading</span>
+      </div>
+      <div class="money"><span id="spentTotal">0.00</span><span class="of">/ 5.00 <small>tUSD8</small></span></div>
+      <div class="bar"><i id="barTotal"></i></div>
+      <div class="miniRow"><span>per payment</span><b idle="cap" id="capPerTx">$3.00</b></div>
+      <div class="miniRow"><span>today</span><b id="capToday">$0.00 / $5.00</b></div>
+      <div class="miniRow"><span>expires</span><b id="capExpiry">—</b></div>
+      <div class="miniRow"><span>allowlist</span><b id="capAllow">—</b></div>
+      <div class="heroCardFoot">
+        <span class="mono" id="agentAddr">—</span>
+        <span class="footBtns">
+          <button id="restoreBtn" class="ghost small" hidden>Restore</button>
+          <button id="revokeBtn" class="danger small">Revoke</button>
+        </span>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid">
+    <section class="card timelineCard">
+      <div class="cardHead">
+        <h2>Demo script</h2>
+        <span class="hint">Every step is a real transaction on Aevum testnet.</span>
+      </div>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <aside class="col">
+      <section class="card">
+        <div class="cardHead"><h2>Agent trace</h2><span class="hint" id="traceHint">idle</span></div>
+        <div class="trace" id="trace">
+          <p class="empty">Press “Run the 90-second demo”. The agent's decisions appear here as they happen.</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="cardHead">
+          <h2>On-chain ledger</h2>
+          <span class="hint">read from the contract, not from this page</span>
+        </div>
+        <div class="ledger" id="ledger"><p class="empty">loading…</p></div>
+      </section>
+    </aside>
+  </section>
+
+  <section class="how">
+    <h2>How the money is protected</h2>
+    <div class="howGrid">
+      <article><h3>Caps in the contract</h3><p>The agent's signature is only one input. <code>MandatePay</code> checks the per-payment, daily and lifetime caps before a token moves, so a prompt-injected agent, a leaked session key or a buggy loop cannot overspend.</p></article>
+      <article><h3>Your wallet keeps the funds</h3><p>The funder approves one allowance and the mandate. tUSD8 leaves the funder's wallet only when a payment inside the mandate settles — never into an agent-controlled pot.</p></article>
+      <article><h3>Above the line, a human</h3><p>Payments over the auto-approve threshold revert with <code>ApprovalRequired</code> until the funder approves that exact order on-chain. One approval, one payment.</p></article>
+      <article><h3>No gas for the agent</h3><p>The agent signs EIP-712 intents; a relayer submits them. The agent holds zero tQDAY and still settles payments. Revocation needs one funder transaction and stops everything instantly.</p></article>
+    </div>
+  </section>
+
+  <footer>
+    <span>Mandate · Aevum Builder Challenge #1 · QDay Aevum testnet (chain 44005)</span>
+    <span class="mono" id="footerAddr"></span>
+  </footer>
+</main>
+
+<script src="vendor/ethers.umd.min.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

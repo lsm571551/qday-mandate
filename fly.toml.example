@@ -1,0 +1,13 @@
+# Optional: any static host works. This is only here to show the shape.
+app = "mandate-demo"
+primary_region = "nrt"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+
+[[vm]]
+  memory = "256mb"
+  cpu_kind = "shared"
+  cpus = 1

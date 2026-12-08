@@ -1,0 +1,28 @@
+Hello QDay team,
+
+I'm Sangmin Lee (DoraHacks @lsm571551), registered for Aevum Builder Challenge #1 and building a stablecoin payment app for the submission due 11 December.
+
+I cannot claim testnet tokens through faucet.qday.info: the page requires the connected wallet to hold about 0.0001 ETH, or 1 USDT/USDC, on Ethereum mainnet, and I don't hold any mainnet assets. I also don't have a Discord account, so the /faucet command is not available to me either.
+
+Could you send testnet tokens to the addresses I will use for the submission? They are fresh, throwaway testnet keys:
+
+  Funder wallet (needs tUSD8 for payments, and tQDAY for gas)
+    0xFEEac54B5D0e835076F3f823A4092F1EC72dA441
+
+  Relayer wallet (needs tQDAY only; it submits the agent's signed payments)
+    0xE9b073886726921CA95a642cC25A7F87515CF61A
+
+  Merchant wallet (needs tQDAY only; it creates invoices)
+    0x7Ce8Ec0EbeFd801BA4e1a63a46C927E0D1Fa6e82
+
+  Agent wallet (needs nothing; it only signs, it never pays gas)
+    0x5ea247E2c5b6c48c55D5DDB2DA84a4764C21Ae79
+
+What would be enough: 5 tUSD8 to the funder wallet, and 3-5 tQDAY to the funder, relayer and merchant wallets. All of it stays on Aevum testnet and has no value; the app moves only test tokens.
+
+My submission is a spend-mandate payment rail for autonomous agents: the human sets per-payment, daily and lifetime caps in a contract, the agent pays invoices and pay-per-call quotes inside them without holding gas, and anything above a threshold waits for a human approval transaction. Contract addresses, transaction hashes and a live demo will be in the DoraHacks submission.
+
+Thank you,
+Sangmin Lee
+lsm571551@gmail.com
+https://github.com/lsm571551
