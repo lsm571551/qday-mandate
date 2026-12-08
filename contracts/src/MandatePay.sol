@@ -189,7 +189,6 @@ contract MandatePay {
         Policy storage cur = _policies[agent];
         if (cur.funder != address(0) && cur.funder != msg.sender) revert NotFunder();
         if (p.perTxCap > p.dailyCap) revert CapExceeded(0);
-        if (p.dailyCap > p.totalCap) revert CapExceeded(1);
 
         // A re-issued mandate keeps what was already spent so a funder cannot
         // reset the lifetime budget by editing the policy.

@@ -39,7 +39,7 @@ Inside its mandate only:
 - **Fixed UTC day window.** A spend at 23:59 and one at 00:01 fall into different days by design.
 - **No dispute or escrow.** Payment is final; the refund path is merchant-initiated and voluntary.
   Escrow with delivery proof is the next natural extension.
-- **Not audited.** This is a hackathon build on a testnet with test tokens. The test suite covers
+- **Not audited.** This is a hackathon build on a testnet with test tokens. The two test suites (47 checks) cover
   the behaviours above, but an independent audit is required before any real money.
 - **ERC-4337 / ERC-8004** are not integrated. QDay's paymaster and agent-identity registries are
   announced for the payment network; when their docs publish, the mandate becomes a session-key

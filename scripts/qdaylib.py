@@ -142,4 +142,7 @@ def send(w3, fn, private_key: str, gas: int = 3_000_000, value: int = 0):
         tx["gasPrice"] = w3.eth.gas_price
     signed = Account.sign_transaction(tx, private_key)
     h = w3.eth.send_raw_transaction(signed.raw_transaction)
-    return w3.eth.wait_for_transaction_receipt(h)
+    receipt = w3.eth.wait_for_transaction_receipt(h)
+    if receipt.status != 1:
+        raise RuntimeError(f"transaction reverted: {h.hex()}")
+    return receipt

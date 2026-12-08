@@ -123,7 +123,7 @@
       const rows = [];
       for (const log of logs) {
         let parsed;
-        try { parsed = mandate.interface.parseLog(log); } catch { continue; }
+        try { parsed = mandate.interface.parseLog(log); } catch (err) { continue; }
         if (!parsed) continue;
         const name = parsed.name;
         if (!LEDGER_LABELS[name]) continue;
@@ -413,12 +413,12 @@
     try {
       await provider.getBlockNumber();
       $('#netDot').classList.add('on');
-    } catch { $('#netLabel').textContent += ' · offline'; }
+    } catch (err) { $('#netLabel').textContent += ' · offline'; }
     await refresh();
     // the merchant needs an allowance so refunds can pull money back
     try {
       const a = await token.allowance(cfg.roles.merchant, cfg.mandate);
-      if (a < 1000000n) {
+      if (a < BigInt(1000000)) {
         const tx = await token.connect(merchant).approve(cfg.mandate, 10000000);
         await tx.wait();
       }

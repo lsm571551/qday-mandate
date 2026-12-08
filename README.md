@@ -107,6 +107,7 @@ pip install web3 py-solc-x flask requests
 
 # 2. compile + run the contract tests on a local EVM (no network needed)
 python3 scripts/test_mandate.py          # 30 checks
+python3 scripts/test_edges.py            # 17 more: authorisation, invoice lifecycle, caps
 
 # 3. put testnet keys in .keys.json (funder/agent/relayer/merchant/attacker), then:
 python3 scripts/deploy.py                # deploys MandatePay, sets the mandate, writes web/config.js
@@ -142,6 +143,7 @@ contracts/src/MandatePay.sol     the whole payment + policy engine (single contr
 contracts/test/MockERC20.sol     local-EVM stand-in for tUSD8 (tests only)
 scripts/qdaylib.py               compile, EIP-712 signing, tx helpers
 scripts/test_mandate.py          30 end-to-end checks against a local EVM
+scripts/test_edges.py           17 edge-case checks (authorisation, lifecycle, caps, refunds)
 scripts/deploy.py                deploy + set the demo mandate + generate web/config.js
 scripts/flow.py                  the on-chain demo, writes docs/EVIDENCE.md
 web/                             the demo app (index.html, app.js, styles.css, vendored ethers)

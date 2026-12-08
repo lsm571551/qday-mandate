@@ -109,8 +109,22 @@ chain's state rather than its own optimistic memory.
 
 ## Tests
 
-`scripts/test_mandate.py` runs a real EVM (py-evm via eth-tester): policy validation, exact-amount
+`scripts/test_mandate.py` and `scripts/test_edges.py` run a real EVM (py-evm via eth-tester): policy validation, exact-amount
 invoices, double payment, per-payment / daily / lifetime caps, allowlist, approval above the line and
 its single use, quote signatures, quote replay, expired quotes, relayed settlement with a forged
 signature, refunds and budget restoration, revocation, budget preservation on re-issue, and mandate
 expiry through time travel.
+
+## Test inventory
+
+`scripts/test_mandate.py` (30 checks): mandate validation, invoice creation and payment, balance
+movement, spend accounting, `headroomToday`, double payment, per-payment cap, approval above the
+line and its single use, merchant-signed quotes, quote replay, forged and expired quotes, relayed
+settlement, forged and stale intents, refunds and budget restoration, revocation, re-issue keeping
+the lifetime budget, expiry via time travel.
+
+`scripts/test_edges.py` (17 checks): second-funder takeover, non-funder revocation / allowlist /
+approval, past-expiry approval, merchant-reference reuse, zero-amount invoice, overdue invoice,
+cancel by non-merchant and payment after cancel, daily cap across a day, refund by non-merchant,
+refund accounting in both counters, lifetime cap, under-spent lifetime cap rejection, and a quote
+whose amount was tampered with after signing.
