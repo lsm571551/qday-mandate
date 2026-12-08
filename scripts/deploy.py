@@ -15,7 +15,8 @@ from web3 import Web3
 ROOT = q.ROOT
 KEYS = json.loads((ROOT / ".keys.json").read_text())
 TUSD8 = Web3.to_checksum_address("0x456569838f1d43009A91ebA4263147Afd7233483")
-RPC = "https://rpc-test.qday.info"
+import os
+RPC = os.environ.get("QDAY_RPC", "https://rpc-test.qday.info")
 EXPLORER = "https://explorer-test.qday.info"
 
 ERC20_ABI = [
@@ -39,7 +40,8 @@ def main():
     art = q.compile_contracts()
     w3 = Web3(Web3.HTTPProvider(RPC, request_kwargs={"timeout": 60}))
     assert w3.is_connected(), "RPC unreachable"
-    assert w3.eth.chain_id == 44005, f"wrong chain {w3.eth.chain_id}"
+    if os.environ.get("ALLOW_ANY_CHAIN") != "1":
+        assert w3.eth.chain_id == 44005, f"wrong chain {w3.eth.chain_id}"
 
     token = w3.eth.contract(address=TUSD8, abi=ERC20_ABI)
     funder, agent, relayer, merchant = (

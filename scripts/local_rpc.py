@@ -24,7 +24,12 @@ ART = q.compile_contracts()
 W3 = Web3(EthereumTesterProvider())
 DEPLOYER = W3.eth.accounts[0]
 
-FUNDER, AGENT, RELAYER, MERCHANT = (Account.create() for _ in range(4))
+_keys_file = ROOT / ".keys.json"
+if _keys_file.exists():
+    _k = json.loads(_keys_file.read_text())
+    FUNDER, AGENT, RELAYER, MERCHANT = (Account.from_key(_k[r]["key"]) for r in ("funder", "agent", "relayer", "merchant"))
+else:
+    FUNDER, AGENT, RELAYER, MERCHANT = (Account.create() for _ in range(4))
 for a in (FUNDER, AGENT, RELAYER, MERCHANT):
     W3.eth.send_transaction({"from": DEPLOYER, "to": a.address, "value": 10**18})
 
@@ -71,6 +76,10 @@ cfg = {
     "window.MANDATE_CONFIG = " + json.dumps(cfg, indent=2) + ";\n"
     "window.MANDATE_ABI = " + json.dumps(ART["MandatePay"]["abi"]) + ";\n"
 )
+(ROOT / "build" / "deployment.json").write_text(json.dumps({
+    "chainId": CHAIN, "rpc": "http://127.0.0.1:8546/rpc", "explorer": "http://127.0.0.1:8546/explorer",
+    "tusd8": TOKEN.address, "mandate": MANDATE.address, "deployBlock": DEPLOY_BLOCK,
+    "createdAt": "local", "roles": cfg["roles"]}, indent=2))
 print("local mandate", MANDATE.address, "chain", CHAIN)
 
 
