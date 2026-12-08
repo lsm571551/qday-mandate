@@ -77,7 +77,7 @@ payment — the signature covers the order.
 
 ### The human moment
 
-The agent tries a $3.00 invoice with a $2.50 auto-approve line → the contract reverts with
+The agent tries a $2.80 invoice with a $2.50 auto-approve line → the contract reverts with
 `ApprovalRequired`. The funder calls `approvePayment(agent, orderId, validUntil)` → one approval,
 one payment, consumed on-chain and visible in the audit trail. No shared secrets, no off-chain
 approval service.
@@ -89,7 +89,7 @@ approval service.
 | | |
 | --- | --- |
 | App (static, no wallet install needed) | **https://lsm571551.github.io/qday-mandate/** |
-| Contract `MandatePay` | deployed on Aevum testnet — address in `docs/EVIDENCE.md` and `build/deployment.json` |
+| Contract `MandatePay` | `{{MANDATE_ADDRESS}}` |
 | Token tUSD8 (6 decimals) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
 | Chain / RPC / explorer | `44005` · `https://rpc-test.qday.info` · `https://explorer-test.qday.info` |
 
