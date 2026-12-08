@@ -445,7 +445,9 @@
     if (!cfg.mandate) {
       $('#policyState').textContent = 'not deployed';
       $('#runAll').disabled = true;
+      $('#revokeBtn').disabled = true;
       document.querySelectorAll('.run').forEach((b) => (b.disabled = true));
+      document.querySelectorAll('.step .run').forEach((b) => (b.disabled = true));
       trace('Deployment pending — run <code>python3 scripts/deploy.py</code>.', 'bad');
       return;
     }
