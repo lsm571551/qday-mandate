@@ -3,6 +3,7 @@
 Usage: python3 scripts/deploy.py
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -14,7 +15,7 @@ from web3 import Web3
 
 ROOT = q.ROOT
 KEYS = json.loads((ROOT / ".keys.json").read_text())
-TUSD8 = Web3.to_checksum_address("0x456569838f1d43009A91ebA4263147Afd7233483")
+TUSD8 = Web3.to_checksum_address(os.environ.get("QDAY_TUSD8", "0x456569838f1d43009A91ebA4263147Afd7233483"))
 import os
 RPC = os.environ.get("QDAY_RPC", "https://rpc-test.qday.info")
 EXPLORER = "https://explorer-test.qday.info"
