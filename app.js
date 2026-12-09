@@ -119,9 +119,13 @@
   async function loadLedger() {
     try {
       const latest = await provider.getBlockNumber();
-      const logs = await provider.getLogs({
-        address: cfg.mandate, fromBlock: deployBlock, toBlock: latest,
-      });
+      // the RPC caps eth_getLogs at 1000 blocks, so scan in windows
+      const logs = [];
+      const WINDOW = 900;
+      for (let from = deployBlock; from <= latest; from += WINDOW) {
+        const to = Math.min(from + WINDOW - 1, latest);
+        logs.push(...(await provider.getLogs({ address: cfg.mandate, fromBlock: from, toBlock: to })));
+      }
       const rows = [];
       for (const log of logs) {
         let parsed;
@@ -290,9 +294,14 @@
       title: 'The agent settles the approved invoice',
       desc: 'Same payment the contract refused a moment ago.',
       run: async () => {
-        const tx = await mandate.connect(stateAgent.wallet).payInvoice(need('inv2', 'creates the $2.80 invoice'));
+        // still gasless: the agent signs the intent, the relayer submits it
+        const orderId = need('inv2', 'creates the $2.80 invoice');
+        const deadline = Math.floor(Date.now() / 1000) + 900;
+        const sig = await stateAgent.wallet.signTypedData(DOMAIN, INVOICE_INTENT, { orderId, deadline });
+        const tx = await mandate.connect(relayerTx).payInvoiceFor(
+          { orderId, deadline }, stateAgent.addr, sig);
         await tx.wait();
-        return { status: 'done', badge: 'settled', msg: 'approval consumed on-chain', tx };
+        return { status: 'done', badge: 'settled', msg: 'approval consumed on-chain · still no gas for the agent', tx };
       },
     },
     {
