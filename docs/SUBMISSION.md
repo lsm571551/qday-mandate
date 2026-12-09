@@ -14,8 +14,8 @@ Native AI Assistants (fits Invoice Payments and Decentralized Payments equally)
 ## Links
 - Live demo: https://lsm571551.github.io/qday-mandate/
 - GitHub: https://github.com/lsm571551/qday-mandate
-- Demo video: {{VIDEO_URL}}
-- Contract (Aevum 44005): `{{MANDATE_ADDRESS}}`
+- Demo video: https://lsm571551.github.io/qday-mandate/demo.mp4
+- Contract (Aevum 44005): `0x8f37D6920dEeFB7E6b1dca9624Bd8BacA70907e0`
 - Token: tUSD8 `0x456569838f1d43009A91ebA4263147Afd7233483`
 
 ## Description

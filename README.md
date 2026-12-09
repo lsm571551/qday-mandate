@@ -89,7 +89,7 @@ approval service.
 | | |
 | --- | --- |
 | App (static, no wallet install needed) | **https://lsm571551.github.io/qday-mandate/** |
-| Contract `MandatePay` | `{{MANDATE_ADDRESS}}` |
+| Contract `MandatePay` | `0x8f37D6920dEeFB7E6b1dca9624Bd8BacA70907e0` |
 | Token tUSD8 (6 decimals) | `0x456569838f1d43009A91ebA4263147Afd7233483` |
 | Chain / RPC / explorer | `44005` · `https://rpc-test.qday.info` · `https://explorer-test.qday.info` |
 

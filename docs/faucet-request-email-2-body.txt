@@ -1,0 +1,46 @@
+Hello QDay team,
+
+Following up on my message yesterday evening (KST) — I'm Sangmin Lee (DoraHacks @lsm571551),
+registered for Aevum Builder Challenge #1 with a submission due 11 December.
+
+I'm still at zero on the testnet and would be grateful for a manual send. Everything below is
+the same request as before, plus what I have ruled out since:
+
+- Web faucet (faucet.qday.info): refuses every one of my fresh wallets — the recipient needs
+  ~0.0001 ETH or 1 USDT/USDC on Ethereum mainnet, which I don't hold. I also called the
+  QDayFaucet contract at 0xE5074CBbd046AFb491EB8692abD6cF7ECCC6dEE5 directly with claim(address);
+  it reverts with the custom error 0x7c214f04, so there is no way around the eligibility check.
+- Discord /faucet: I made a new Discord account today, but Discord itself now gates it behind
+  phone verification, and the hCaptcha step will not pass from the browser my build machine uses
+  (three attempts, the drag-tile challenge keeps failing). I can't complete the account, so the
+  #faucet command is still out of reach for me.
+
+Addresses (fresh, throwaway testnet keys, funded only on Aevum):
+
+  Funder wallet — needs 5 tUSD8 and gas
+    0xFEEac54B5D0e835076F3f823A4092F1EC72dA441
+  Relayer wallet — needs a little tQDAY (submits the agent's signed payments)
+    0xE9b073886726921CA95a642cC25A7F87515CF61A
+  Merchant wallet — needs a little tQDAY (creates invoices)
+    0x7Ce8Ec0EbeFd801BA4e1a63a46C927E0D1Fa6e82
+  Agent wallet — needs nothing (signs only, never pays gas)
+    0x5ea247E2c5b6c48c55D5DDB2DA84a4764C21Ae79
+
+Enough would be 5 tUSD8 to the funder and 1 tQDAY each to the funder, relayer and merchant.
+Even 1 tQDAY to the funder alone would let me deploy and demo everything (I can then move gas
+around myself); the 5 tUSD8 is what the demo payments run on.
+
+What I'm submitting: "Mandate", a spend-limit payment rail for autonomous agents — the human sets
+per-payment, daily and lifetime caps, an expiry, a merchant allowlist and an auto-approve
+threshold in one non-upgradeable contract; the agent pays invoices and merchant-signed pay-per-call
+quotes inside those limits with EIP-712 intents and pays no gas; anything above the threshold
+reverts with ApprovalRequired until the funder approves that exact order on-chain. Source:
+https://github.com/lsm571551/qday-mandate
+
+With the test tokens I can have the deployment, the on-chain evidence trail (explorer links) and
+the demo video done today.
+
+Thank you,
+Sangmin Lee
+lsm571551@gmail.com
+https://github.com/lsm571551
