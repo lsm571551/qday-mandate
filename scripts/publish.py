@@ -25,6 +25,10 @@ def run(cmd, cwd=None):
     return r.stdout
 
 
+# a fresh gh-pages clone has no author configured, so every commit names one
+IDENTITY = ["-c", "user.name=Lee Sangmin", "-c", "user.email=lsm571551@gmail.com"]
+
+
 def fill_docs(video_url: str):
     addr = DEP["mandate"]
     for name in ("README.md", "docs/SUBMISSION.md"):
@@ -45,11 +49,16 @@ def main():
     fill_docs(video_url)
 
     # main branch
+    # main branch (skip the commit when the docs are already committed)
     run(["git", "add", "-A"], cwd=ROOT)
-    run(["git", "-c", "commit.gpgsign=false", "commit", "-m",
-         f"Live deployment: {DEP['mandate']} on QDay Aevum testnet"], cwd=ROOT)
-    run(["git", "push", "origin", "main"], cwd=ROOT)
-    print("main pushed")
+    if subprocess.run(["git", "status", "--porcelain"], cwd=ROOT,
+                      capture_output=True, text=True).stdout.strip():
+        run(["git", *IDENTITY, "-c", "commit.gpgsign=false", "commit", "-m",
+             f"Live deployment: {DEP['mandate']} on QDay Aevum testnet"], cwd=ROOT)
+        run(["git", "push", "origin", "main"], cwd=ROOT)
+        print("main pushed")
+    else:
+        print("main already up to date")
 
     # gh-pages: fresh clone, replace contents with web/ (+ optional video)
     tmp = Path(tempfile.mkdtemp())
@@ -71,7 +80,7 @@ def main():
     if video:
         shutil.copy2(video, clone / "demo.mp4")
     run(["git", "add", "-A"], cwd=clone)
-    run(["git", "-c", "commit.gpgsign=false", "commit", "-m", "Deploy the live demo"], cwd=clone)
+    run(["git", *IDENTITY, "-c", "commit.gpgsign=false", "commit", "-m", "Deploy the live demo"], cwd=clone)
     run(["git", "push", "origin", "gh-pages"], cwd=clone)
     print("gh-pages pushed →", DEMO_URL)
     shutil.rmtree(tmp, ignore_errors=True)
