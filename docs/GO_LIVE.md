@@ -43,6 +43,17 @@ Then submit on DoraHacks:
    (`https://lsm571551.github.io/qday-mandate/demo.mp4`), and the contract address.
 3. **Submit for Review** before 2026-12-11 17:00 KST.
 
+## Resetting the live demo
+
+After a run (or after a visitor has spent the demo budget) the agent's mandate is revoked by
+step 10 and the demo needs a clean slate:
+
+```bash
+python3 scripts/restore_demo.py     # refunds what is paid, sweeps the merchant, rotates the
+                                    # agent key, writes a fresh mandate, rewrites web/config.js
+python3 scripts/publish.py --video build/video/mandate-demo.mp4   # push the new key to gh-pages
+```
+
 ## Things to keep an eye on
 
 - The live app's demo keys are public (testnet only). If a visitor drains the demo wallet,
@@ -51,4 +62,6 @@ Then submit on DoraHacks:
 - After any local harness run (`scripts/local_rpc.py`), `web/config.js` is overwritten with a
   localhost config — always finish with `python3 scripts/publish.py` or restore it from
   `build/config.placeholder.js`.
+- The RPC caps `eth_getLogs` at 1000 blocks; the app's ledger scans in 900-block windows and
+  `scripts/restore_demo.py` does the same.
 - `docs/EVIDENCE.md` is generated; do not hand-edit it.
